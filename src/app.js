@@ -5,7 +5,10 @@ const cors = require("cors");
 
 const Product = require("./models/TMF637_product");
 const ProductOffering = require("./models/TMF620_productOffering");
+const ProductSpecification = require("./models/TMF620_productSpecification");
+const ProductOfferingPrice = require("./models/TMF620_productOfferingPrice");
 const ServiceModel = require("./models/TMF638_service");
+const ServiceInventoryV4Model = require("./models/TMF638_serviceInventory");
 const jwtAuth = require("./middleware/jwtAuth.middleware");
 
 const {
@@ -208,12 +211,31 @@ app.get("/health", (req, res) => {
 const INVENTORY_BASE_PATH = "/tmf-api/productInventory/v4";
 const CATALOG_BASE_PATH = "/tmf-api/productCatalogManagement/v4";
 const SERVICE_BASE_PATH = "/tmf-api/serviceInventory/v5";
+const SERVICE_INVENTORY_V4_BASE_PATH = "/tmf-api/serviceInventory/v4";
 
 const catalogOptions = {
   ProductOffering,
   jwtAuth,
   publicBaseUrl,
 };
+
+app.use(
+  CATALOG_BASE_PATH,
+  require("./APIs/productSpecification/routes/route").createProductSpecificationRouter({
+    ProductSpecification,
+    jwtAuth,
+    publicBaseUrl,
+  }),
+);
+
+app.use(
+  CATALOG_BASE_PATH,
+  require("./APIs/productOfferingPrice/routes/route").createProductOfferingPriceRouter({
+    ProductOfferingPrice,
+    jwtAuth,
+    publicBaseUrl,
+  }),
+);
 
 // Targeted catalog handlers before the generic catalog handler.
 app.use(CATALOG_BASE_PATH, createRetrieveOfferingBbRouter(catalogOptions));
@@ -273,6 +295,7 @@ app.use(
   INVENTORY_BASE_PATH,
   createGetMyPackageRouter({
     Product,
+    ProductOffering,
     jwtAuth,
     getAuthorizedSubscriberIds,
     publicBaseUrl,
@@ -284,6 +307,7 @@ app.use(
   INVENTORY_BASE_PATH,
   createRetrieveSubscriptionRouter({
     Product,
+    ProductOffering,
     jwtAuth,
     authorizeProduct,
     publicBaseUrl,
@@ -295,6 +319,15 @@ app.use(SERVICE_BASE_PATH, createRetrieveServiceRouter(voiceOptions));
 
 // TMF638 v5 — Service update.
 app.use(SERVICE_BASE_PATH, createPatchServiceRouter(voiceOptions));
+
+app.use(
+  SERVICE_INVENTORY_V4_BASE_PATH,
+  require("./APIs/serviceInventoryV4/routes/route").createServiceInventoryV4Router({
+    ServiceModel: ServiceInventoryV4Model,
+    jwtAuth,
+    publicBaseUrl,
+  }),
+);
 
 // 404 fallback.
 app.use((req, res) => {
