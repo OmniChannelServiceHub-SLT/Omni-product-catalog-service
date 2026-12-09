@@ -7,6 +7,8 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('./db');
 const TMF620_ProductOffering = require('../models/TMF620_productOffering');
+const TMF620_ProductSpecification = require('../models/TMF620_productSpecification');
+const TMF620_ProductOfferingPrice = require('../models/TMF620_productOfferingPrice');
 const TMF637_Product = require('../models/TMF637_product');
 
 // ---- vasAddon (source: sheet "A61", log seq A62) ----
@@ -204,6 +206,7 @@ const myPackageSnapshots = [
     kind: 'myPackage',
     subscriberId: '94382222802',
     packageName: 'WEB FAMILY PLUS',
+    status: 'active',
     summaryLimit: '90.0',
     summaryUsed: '42.4',
     summaryVolumeUnit: 'GB',
@@ -236,12 +239,43 @@ async function seed() {
   await connectDB();
 
   await TMF620_ProductOffering.deleteMany({});
+  await TMF620_ProductSpecification.deleteMany({});
+  await TMF620_ProductOfferingPrice.deleteMany({});
   const offerings = [...vasAddons, ...broadbandPackages, ...peoPackages, ...voicePackages, ...peoVasProducts, ...advancedReportingPackages, ...dataGiftPackages, ...dataGiftPackagesMobile];
-  await TMF620_ProductOffering.insertMany(offerings);
+  const specifications = await TMF620_ProductSpecification.insertMany(
+    offerings.map((offering) => ({
+      name: offering.name,
+      description: offering.description,
+      lifecycleStatus: 'Active',
+      isBundle: false,
+      version: '1.0',
+    })),
+  );
+  const seededOfferings = await TMF620_ProductOffering.insertMany(
+    offerings.map((offering, index) => ({
+      ...offering,
+      productSpecificationId: String(specifications[index]._id),
+    })),
+  );
+  console.log(`Seeded ${specifications.length} TMF620_ProductSpecification documents.`);
   console.log(`Seeded ${offerings.length} TMF620_ProductOffering documents.`);
 
   await TMF637_Product.deleteMany({});
-  const products = [...myPackageSnapshots, ...vasDashboardSnapshots];
+  const products = [
+    ...myPackageSnapshots.map((product) => {
+      const offering = seededOfferings.find(
+        (item) => item.offeringType === 'broadbandPackage' &&
+          item.name.toLowerCase() === product.packageName.toLowerCase(),
+      );
+      if (!offering) throw new Error(`No catalog offering matches ${product.packageName}.`);
+      return {
+        ...product,
+        productOfferingId: String(offering._id),
+        productOfferingName: offering.name,
+      };
+    }),
+    ...vasDashboardSnapshots,
+  ];
   await TMF637_Product.insertMany(products);
   console.log(`Seeded ${products.length} TMF637_Product documents.`);
 
