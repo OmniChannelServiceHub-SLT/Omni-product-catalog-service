@@ -30,6 +30,8 @@ const productSchema = new mongoose.Schema(
     packageName: { type: String, default: null },
     productOfferingId: { type: String },
     productOfferingName: { type: String },
+    productOffering: { type: mongoose.Schema.Types.Mixed },
+    relatedParty: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     status: { type: String },
     summaryLimit: { type: String },
     summaryUsed: { type: String },
