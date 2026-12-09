@@ -13,6 +13,7 @@ const {
 // Internal Excel name/folder: retrieveSubscription.
 function createRetrieveSubscriptionRouter({
   Product,
+  ProductOffering,
   jwtAuth,
   authorizeProduct,
   publicBaseUrl,
@@ -23,6 +24,7 @@ function createRetrieveSubscriptionRouter({
   const router = express.Router();
   const retrieveSubscription = createRetrieveSubscriptionService({
     Product,
+    ProductOffering,
     authorizeProduct,
     publicBaseUrl,
   });
