@@ -53,6 +53,7 @@ function integer(value, fallback, maximum) {
 
 function createGetMyPackageService({
   Product,
+  ProductOffering,
   getAuthorizedSubscriberIds,
   publicBaseUrl,
 }) {
@@ -62,6 +63,10 @@ function createGetMyPackageService({
     typeof Product.countDocuments !== "function"
   ) {
     throw new TypeError("Supply your existing TMF637_product model.");
+  }
+
+  if (!ProductOffering || typeof ProductOffering.findOne !== "function") {
+    throw new TypeError("Supply the TMF620 ProductOffering model.");
   }
 
   if (typeof getAuthorizedSubscriberIds !== "function") {
@@ -82,6 +87,38 @@ function createGetMyPackageService({
 
   const resourceBase =
     base.href.replace(/\/$/, "") + "/tmf-api/productInventory/v4/product/";
+  const catalogBase =
+    base.href.replace(/\/$/, "") + "/tmf-api/productCatalogManagement/v4";
+
+  async function productOfferingReference(record) {
+    if (record.productOffering && typeof record.productOffering === "object") {
+      return record.productOffering;
+    }
+
+    let offering;
+    if (typeof record.productOfferingId === "string" && record.productOfferingId) {
+      offering = await ProductOffering.findOne({ _id: record.productOfferingId }).lean();
+    } else if (typeof record.packageName === "string" && record.packageName.trim()) {
+      const escapedName = record.packageName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      offering = await ProductOffering.findOne({
+        offeringType: "broadbandPackage",
+        name: new RegExp(`^${escapedName}$`, "i"),
+      }).lean();
+    }
+
+    if (!offering) {
+      throw new Error("Stored Product has no matching ProductOffering reference.");
+    }
+
+    const id = String(offering._id);
+    return {
+      id,
+      href: catalogBase + "/productOffering/" + encodeURIComponent(id),
+      name: offering.name,
+      "@type": "ProductOfferingRef",
+      "@referredType": "ProductOffering",
+    };
+  }
 
   return async function getMyPackage({ query = {}, user }) {
     if (!user || typeof user !== "object") {
@@ -176,7 +213,7 @@ function createGetMyPackageService({
       .limit(limit)
       .lean();
 
-    const products = records.map((record) => {
+    const products = await Promise.all(records.map(async (record) => {
       const id = record.id || (record._id && String(record._id));
 
       if (typeof id !== "string" || !id) {
@@ -192,6 +229,9 @@ function createGetMyPackageService({
       product.id = id;
       product.href = resourceBase + encodeURIComponent(id);
       product["@type"] = record["@type"] || "Product";
+      if (product.status === undefined && record.kind === "myPackage") {
+        product.status = "active";
+      }
 
       if (
         product.name === undefined &&
@@ -232,6 +272,22 @@ function createGetMyPackageService({
         product.productCharacteristic = characteristics;
       }
 
+      if (record.subscriberId) {
+        product.relatedParty = [
+          {
+            role: "subscriber",
+            partyOrPartyRole: {
+              id: record.subscriberId,
+              "@type": "IndividualRef",
+              "@referredType": "Individual",
+            },
+            "@type": "RelatedPartyRefOrPartyRoleRef",
+          },
+        ];
+      }
+
+      product.productOffering = await productOfferingReference(record);
+
       if (!selected) return product;
 
       return Object.fromEntries(
@@ -239,7 +295,7 @@ function createGetMyPackageService({
           .filter((key) => product[key] !== undefined)
           .map((key) => [key, product[key]]),
       );
-    });
+    }));
 
     return { products, total };
   };
