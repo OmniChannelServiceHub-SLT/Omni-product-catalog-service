@@ -3,6 +3,9 @@
 function createListOfferingAdvController({
   listOfferingAdv,
   retrieveOffering,
+  createOffering,
+  patchOffering,
+  deleteOffering,
 }) {
   function sendError(error, res) {
     const expected = [400, 404].includes(error.statusCode);
@@ -49,6 +52,37 @@ function createListOfferingAdvController({
         });
 
         return res.status(200).json(offering);
+      } catch (error) {
+        return sendError(error, res);
+      }
+    },
+
+    async createOfferingController(req, res) {
+      try {
+        const offering = await createOffering({ body: req.body });
+        res.set("Location", offering.href);
+        return res.status(201).json(offering);
+      } catch (error) {
+        return sendError(error, res);
+      }
+    },
+
+    async patchOfferingController(req, res) {
+      try {
+        const offering = await patchOffering({
+          id: req.params.id,
+          body: req.body,
+        });
+        return res.status(200).json(offering);
+      } catch (error) {
+        return sendError(error, res);
+      }
+    },
+
+    async deleteOfferingController(req, res) {
+      try {
+        await deleteOffering({ id: req.params.id });
+        return res.status(204).end();
       } catch (error) {
         return sendError(error, res);
       }
