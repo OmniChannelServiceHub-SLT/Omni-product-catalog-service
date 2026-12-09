@@ -8,6 +8,7 @@ const { createGetMyPackageController } = require("../controllers/controller");
 
 function createGetMyPackageRouter({
   Product,
+  ProductOffering,
   jwtAuth,
   getAuthorizedSubscriberIds,
   publicBaseUrl,
@@ -20,6 +21,7 @@ function createGetMyPackageRouter({
 
   const getMyPackage = createGetMyPackageService({
     Product,
+    ProductOffering,
     getAuthorizedSubscriberIds,
     publicBaseUrl,
   });
