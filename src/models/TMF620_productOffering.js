@@ -14,16 +14,40 @@ const productOfferingSchema = new mongoose.Schema(
   {
     offeringType: {
       type: String,
-      required: true,
+      required: false,
       enum: ['vasAddon', 'broadbandPackage', 'peoPackage', 'voicePackage', 'peoVasProduct', 'dataGift', 'dataGiftMobile', 'advancedReporting'],
     },
-    packageId: { type: String, required: true }, // addon id / catalog package id / BB package code
+    packageId: { type: String }, // addon id / catalog package id / BB package code
     giftVolume: Number,
     giftPricePerGB: Number,
     name: { type: String, required: true },
-    lifecycleStatus: String,
+    lifecycleStatus: { type: String, default: 'Active' },
     description: { type: String },
     category: { type: String }, // vasAddon grouping, e.g. "Home Schooling & WFH"
+    productSpecificationId: { type: String },
+
+    // TMF620 ProductOffering attributes used by standard catalog operations.
+    isBundle: Boolean,
+    isSellable: Boolean,
+    statusReason: String,
+    version: String,
+    agreement: [mongoose.Schema.Types.Mixed],
+    attachment: [mongoose.Schema.Types.Mixed],
+    bundledProductOffering: [mongoose.Schema.Types.Mixed],
+    channel: [mongoose.Schema.Types.Mixed],
+    marketSegment: [mongoose.Schema.Types.Mixed],
+    place: [mongoose.Schema.Types.Mixed],
+    prodSpecCharValueUse: [mongoose.Schema.Types.Mixed],
+    productOfferingPrice: [mongoose.Schema.Types.Mixed],
+    productOfferingTerm: [mongoose.Schema.Types.Mixed],
+    productSpecification: mongoose.Schema.Types.Mixed,
+    resourceCandidate: mongoose.Schema.Types.Mixed,
+    serviceCandidate: mongoose.Schema.Types.Mixed,
+    serviceLevelAgreement: mongoose.Schema.Types.Mixed,
+    validFor: mongoose.Schema.Types.Mixed,
+    '@type': String,
+    '@baseType': String,
+    '@schemaLocation': String,
 
     // pricing - used by vasAddon, dataGift, dataGiftMobile, advancedReporting
     prePrice: { type: String },
