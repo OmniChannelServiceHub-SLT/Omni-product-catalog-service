@@ -36,7 +36,7 @@ function fail(statusCode, message) {
 }
 
 function integer(value, fallback, maximum) {
-  if (value === undefined) return fallback;
+  if (value === undefined || value === "") return fallback;
 
   if (typeof value !== "string" || !/^\d+$/.test(value)) {
     throw fail(400, "offset and limit must be nonnegative integers.");
@@ -139,7 +139,7 @@ function createGetMyPackageService({
 
     let selected = null;
 
-    if (query.fields !== undefined) {
+    if (query.fields !== undefined && query.fields !== "") {
       if (typeof query.fields !== "string") {
         throw fail(400, "fields must be a comma-separated string.");
       }
@@ -151,10 +151,10 @@ function createGetMyPackageService({
       }
     }
 
-    const subscriberID = query.subscriberID;
+    const subscriberID = query.subscriberID === "" ? undefined : query.subscriberID;
     for (const key of ["id", "status"]) {
       const value = query[key];
-      if (value !== undefined &&
+      if (value !== undefined && value !== "" &&
           (typeof value !== "string" || !value.trim() || value.length > 128)) {
         throw fail(400, `${key} must be a nonempty string.`);
       }
@@ -193,8 +193,10 @@ function createGetMyPackageService({
       subscriberId:
         subscriberID === undefined ? { $in: [...new Set(ids)] } : subscriberID,
     };
-    if (query.status !== undefined) filter.status = query.status;
-    if (query.id !== undefined) {
+    if (query.status !== undefined && query.status !== "") {
+      filter.status = query.status;
+    }
+    if (query.id !== undefined && query.id !== "") {
       filter.$or = [{ id: query.id }];
       if (/^[a-fA-F0-9]{24}$/.test(query.id)) {
         filter.$or.push({ _id: query.id, id: { $exists: false } });
@@ -229,6 +231,12 @@ function createGetMyPackageService({
       product.id = id;
       product.href = resourceBase + encodeURIComponent(id);
       product["@type"] = record["@type"] || "Product";
+      product.isBundle =
+        typeof record.isBundle === "boolean" ? record.isBundle : false;
+      product.isCustomerVisible =
+        typeof record.isCustomerVisible === "boolean"
+          ? record.isCustomerVisible
+          : true;
       if (product.status === undefined && record.kind === "myPackage") {
         product.status = "active";
       }
@@ -268,22 +276,21 @@ function createGetMyPackageService({
         }
       }
 
-      if (characteristics.length) {
-        product.productCharacteristic = characteristics;
-      }
+      product.productCharacteristic = characteristics;
 
-      if (record.subscriberId) {
+      if (Array.isArray(record.relatedParty)) {
+        product.relatedParty = record.relatedParty;
+      } else if (record.subscriberId) {
         product.relatedParty = [
           {
+            id: record.subscriberId,
             role: "subscriber",
-            partyOrPartyRole: {
-              id: record.subscriberId,
-              "@type": "IndividualRef",
-              "@referredType": "Individual",
-            },
-            "@type": "RelatedPartyRefOrPartyRoleRef",
+            "@type": "RelatedPartyRef",
+            "@referredType": "Individual",
           },
         ];
+      } else {
+        product.relatedParty = [];
       }
 
       product.productOffering = await productOfferingReference(record);

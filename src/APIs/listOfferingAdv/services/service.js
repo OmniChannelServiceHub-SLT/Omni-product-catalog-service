@@ -92,7 +92,7 @@ function fail(statusCode, message) {
 }
 
 function pagination(value, fallback, maximum) {
-  if (value === undefined) return fallback;
+  if (value === undefined || value === "") return fallback;
 
   if (typeof value !== "string" || !/^\d+$/.test(value)) {
     throw fail(400, "offset and limit must be nonnegative integers.");
@@ -135,7 +135,7 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
     base.href.replace(/\/$/, "") + "/tmf-api/productCatalogManagement/v4";
 
   function selection(fields) {
-    if (fields === undefined) return null;
+    if (fields === undefined || fields === "") return null;
 
     if (typeof fields !== "string") {
       throw fail(400, "fields must be a comma-separated string.");
@@ -376,7 +376,7 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
     for (const key of ["offeringType", "name", "id", "packageId", "lastUpdate", "lifecycleStatus"]) {
       const value = query[key];
 
-      if (value === undefined) continue;
+      if (value === undefined || value === "") continue;
 
       if (typeof value !== "string" || !value.trim() || value.length > 256) {
         throw fail(400, key + " must be a nonempty string.");
