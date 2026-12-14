@@ -151,7 +151,8 @@ function createGetMyPackageService({
       }
     }
 
-    const subscriberID = query.subscriberID === "" ? undefined : query.subscriberID;
+    const subscriberID =
+      query.subscriberID === "" ? undefined : query.subscriberID;
     for (const key of ["id", "status"]) {
       const value = query[key];
       if (value !== undefined && value !== "" &&
@@ -278,8 +279,18 @@ function createGetMyPackageService({
 
       product.productCharacteristic = characteristics;
 
-      if (Array.isArray(record.relatedParty)) {
-        product.relatedParty = record.relatedParty;
+      const existingRelatedParties = Array.isArray(record.relatedParty)
+        ? record.relatedParty.filter(
+            (party) =>
+              party &&
+              typeof party === "object" &&
+              typeof party.id === "string" &&
+              party.id,
+          )
+        : [];
+
+      if (existingRelatedParties.length) {
+        product.relatedParty = existingRelatedParties;
       } else if (record.subscriberId) {
         product.relatedParty = [
           {
