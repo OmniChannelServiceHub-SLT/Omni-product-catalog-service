@@ -25,7 +25,7 @@ function fail(statusCode, message) {
 }
 
 function pageValue(value, fallback, maximum) {
-  if (value === undefined) return fallback;
+  if (value === undefined || value === "") return fallback;
   if (typeof value !== "string" || !/^\d+$/.test(value)) {
     throw fail(400, "offset and limit must be nonnegative integers.");
   }
@@ -37,7 +37,7 @@ function pageValue(value, fallback, maximum) {
 }
 
 function fieldSelection(fields) {
-  if (fields === undefined) return null;
+  if (fields === undefined || fields === "") return null;
   if (typeof fields !== "string" || !fields.trim()) {
     throw fail(400, "fields must be a nonempty comma-separated string.");
   }
@@ -115,8 +115,18 @@ function createListProductService({
           "@referredType": "Individual",
         },
       ],
+      productCharacteristic: Array.isArray(record.productCharacteristic)
+        ? record.productCharacteristic
+        : [],
       "@type": "Product",
     };
+
+    result.isBundle =
+      typeof record.isBundle === "boolean" ? record.isBundle : false;
+    result.isCustomerVisible =
+      typeof record.isCustomerVisible === "boolean"
+        ? record.isCustomerVisible
+        : true;
 
     if (!result.name) delete result.name;
     if (!result.productOffering.name) delete result.productOffering.name;
@@ -138,6 +148,7 @@ function createListProductService({
     }
     const allowed = new Set([
       "productType",
+      "id",
       "subscriberId",
       "status",
       "fields",
@@ -160,6 +171,7 @@ function createListProductService({
     }
     if (
       query.status !== undefined &&
+      query.status !== "" &&
       (typeof query.status !== "string" || !query.status.trim())
     ) {
       throw fail(400, "status must be a nonempty string.");
@@ -180,7 +192,24 @@ function createListProductService({
       kind: "peoPurchasedProduct",
       subscriberId: query.subscriberId,
     };
-    if (query.status !== undefined) filter.status = query.status;
+    if (query.status !== undefined && query.status !== "") {
+      filter.status = query.status;
+    }
+
+    if (query.id !== undefined && query.id !== "") {
+      if (
+        typeof query.id !== "string" ||
+        !query.id.trim() ||
+        query.id.length > 128
+      ) {
+        throw fail(400, "id must be a nonempty string.");
+      }
+
+      filter.$or = [{ id: query.id }];
+      if (/^[a-fA-F0-9]{24}$/.test(query.id)) {
+        filter.$or.push({ _id: query.id, id: { $exists: false } });
+      }
+    }
 
     const selected = fieldSelection(query.fields);
     const offset = pageValue(query.offset, 0, Number.MAX_SAFE_INTEGER);

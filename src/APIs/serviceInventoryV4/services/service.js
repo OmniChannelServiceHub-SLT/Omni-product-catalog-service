@@ -15,7 +15,7 @@ function fail(statusCode, message) {
 }
 
 function integer(value, fallback, maximum) {
-  if (value === undefined) return fallback;
+  if (value === undefined || value === '') return fallback;
   if (typeof value !== 'string' || !/^\d+$/.test(value)) {
     throw fail(400, 'offset and limit must be nonnegative integers.');
   }
@@ -39,7 +39,7 @@ function createServiceInventoryV4Service({ ServiceModel, publicBaseUrl }) {
   const resourceBase = base.href.replace(/\/$/, '') + '/tmf-api/serviceInventory/v4/service/';
 
   function selection(value) {
-    if (value === undefined) return null;
+    if (value === undefined || value === '') return null;
     if (typeof value !== 'string' || !value.trim()) {
       throw fail(400, 'fields must be a nonempty comma-separated string.');
     }
@@ -112,7 +112,7 @@ function createServiceInventoryV4Service({ ServiceModel, publicBaseUrl }) {
     const filter = { ownerSubject: user.sub };
     for (const key of ['id', 'state', 'serviceDate']) {
       const value = query[key];
-      if (value === undefined) continue;
+      if (value === undefined || value === '') continue;
       if (typeof value !== 'string' || !value.trim() || value.length > 256) {
         throw fail(400, key + ' must be a nonempty string.');
       }

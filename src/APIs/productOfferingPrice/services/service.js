@@ -14,7 +14,7 @@ function fail(statusCode, message) {
 }
 
 function integer(value, fallback, maximum) {
-  if (value === undefined) return fallback;
+  if (value === undefined || value === '') return fallback;
   if (typeof value !== 'string' || !/^\d+$/.test(value)) {
     throw fail(400, 'offset and limit must be nonnegative integers.');
   }
@@ -41,7 +41,7 @@ function createProductOfferingPriceService({ ProductOfferingPrice, publicBaseUrl
     '/tmf-api/productCatalogManagement/v4';
 
   function selection(value) {
-    if (value === undefined) return null;
+    if (value === undefined || value === '') return null;
     if (typeof value !== 'string' || !value.trim()) {
       throw fail(400, 'fields must be a nonempty comma-separated string.');
     }
@@ -122,7 +122,7 @@ function createProductOfferingPriceService({ ProductOfferingPrice, publicBaseUrl
     const filter = {};
     for (const key of ['id', 'name', 'lastUpdate', 'lifecycleStatus', 'priceType']) {
       const value = query[key];
-      if (value === undefined) continue;
+      if (value === undefined || value === '') continue;
       if (typeof value !== 'string' || !value.trim() || value.length > 256) {
         throw fail(400, key + ' must be a nonempty string.');
       }
