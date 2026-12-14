@@ -32,6 +32,6 @@ The detailed saved TMF620 result records 815 failures. This differs from the 875
 
 ## CTK runner blocker
 
-Docker Desktop is not exposing its Linux engine. `docker info` fails with `permission denied` for `npipe:////./pipe/dockerDesktopLinuxEngine`; `docker desktop status` cannot retrieve engine status. Starting the Docker Windows service also fails because the service cannot be opened. The CTK images therefore could not be run, and these code changes remain unvalidated by a fresh CTK execution.
+Docker Desktop is not exposing an accessible Linux engine. The Windows Docker service is running, but `docker info` still fails with `permission denied` for `npipe:////./pipe/dockerDesktopLinuxEngine`, and `docker desktop status` cannot retrieve engine status. A local Windows access check also hit an out-of-memory error. The CTK images therefore could not be run, and these code changes remain unvalidated by a fresh CTK execution.
 
 The latest saved result files are under `ctk-reports/2026-11-25-rerun/`.
