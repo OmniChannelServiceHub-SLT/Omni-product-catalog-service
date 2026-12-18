@@ -1,9 +1,0 @@
-{
-  "url": "http://host.docker.internal:13006/tmf-api/productInventory/v4/",
-  "headers": {
-    "Accept": "application/json",
-    "Content-Type": "application/json",
-    "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjdGsiLCJpYXQiOjE3OTcyMjcyMDAsImV4cCI6MTc5NzIzNDQwMCwiYXVkIjoib21uaS1hcGkiLCJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjMwMDEifQ.SnQLvSY2HVx8ZOCzL8Ty-TzcDkggkKkIxQFbOhsBWug"
-  },
-  "payloads": {}
-}
