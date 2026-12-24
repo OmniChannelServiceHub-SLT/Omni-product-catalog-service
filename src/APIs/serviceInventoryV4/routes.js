@@ -50,10 +50,10 @@ function createServiceInventoryV4Router({ ServiceInventory, jwtAuth, publicBaseU
   }
 
   function sendError(error, res) {
-    const status = [400, 404].includes(error.statusCode) ? error.statusCode : 500;
+    const status = [400, 401, 404].includes(error.statusCode) ? error.statusCode : 500;
     return res.status(status).json({
       code: String(status),
-      reason: status === 400 ? "Bad Request" : status === 404 ? "Not Found" : "Internal Server Error",
+      reason: status === 400 ? "Bad Request" : status === 401 ? "Unauthorized" : status === 404 ? "Not Found" : "Internal Server Error",
       message: status < 500 ? error.message : "Unable to process Service inventory request.",
       status: String(status),
       "@type": "Error",
@@ -62,6 +62,9 @@ function createServiceInventoryV4Router({ ServiceInventory, jwtAuth, publicBaseU
 
   router.post("/service", jwtAuth, async (req, res) => {
     try {
+      if (typeof req.user?.sub !== "string" || !req.user.sub) {
+        throw fail(401, "A user subject is required.");
+      }
       const body = req.body;
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         throw fail(400, "A Service object is required.");
@@ -91,6 +94,7 @@ function createServiceInventoryV4Router({ ServiceInventory, jwtAuth, publicBaseU
         state: body.state.trim(),
         serviceDate,
         serviceSpecification: body.serviceSpecification,
+        ownerSubject: req.user.sub,
         attributes,
       });
       const service = represent(record.toObject(), null);
@@ -103,12 +107,15 @@ function createServiceInventoryV4Router({ ServiceInventory, jwtAuth, publicBaseU
 
   router.get("/service", jwtAuth, async (req, res) => {
     try {
+      if (typeof req.user?.sub !== "string" || !req.user.sub) {
+        throw fail(401, "A user subject is required.");
+      }
       const query = req.query;
       if (Object.keys(query).some((key) => !["fields", "offset", "limit", "id", "state", "serviceDate"].includes(key))) {
         throw fail(400, "Unsupported Service filter.");
       }
       const selection = selectFields(query.fields);
-      const filter = {};
+      const filter = { ownerSubject: req.user.sub };
       if (query.id !== undefined) {
         if (typeof query.id !== "string" || !query.id.trim()) throw fail(400, "id must be a nonempty string.");
         if (!/^[a-fA-F0-9]{24}$/.test(query.id)) filter._id = { $exists: false };
@@ -148,12 +155,18 @@ function createServiceInventoryV4Router({ ServiceInventory, jwtAuth, publicBaseU
 
   router.get("/service/:id", jwtAuth, async (req, res) => {
     try {
+      if (typeof req.user?.sub !== "string" || !req.user.sub) {
+        throw fail(401, "A user subject is required.");
+      }
       if (Object.keys(req.query).some((key) => key !== "fields")) {
         throw fail(400, "Only fields is supported for ID retrieval.");
       }
       const selection = selectFields(req.query.fields);
       if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) throw fail(404, "Service not found.");
-      const record = await ServiceInventory.findById(req.params.id).lean();
+      const record = await ServiceInventory.findOne({
+        _id: req.params.id,
+        ownerSubject: req.user.sub,
+      }).lean();
       if (!record) throw fail(404, "Service not found.");
       return res.status(200).json(represent(record, selection));
     } catch (error) {
