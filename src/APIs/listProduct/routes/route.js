@@ -22,17 +22,7 @@ function createListProductRouter({
   });
   const controller = createListProductController(service);
 
-  router.get(
-    "/product",
-    (req, res, next) => {
-      if (req.query.productType !== "peoVasSubscription") {
-        return next("router");
-      }
-      return next();
-    },
-    jwtAuth,
-    controller,
-  );
+  router.get("/product", jwtAuth, controller);
 
   return router;
 }
