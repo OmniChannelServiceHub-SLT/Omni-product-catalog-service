@@ -14,10 +14,19 @@ const productOfferingSchema = new mongoose.Schema(
   {
     offeringType: {
       type: String,
-      required: true,
+      required: function requiredOfferingType() {
+        return this.isStandardOffering !== true;
+      },
       enum: ['vasAddon', 'broadbandPackage', 'peoPackage', 'voicePackage', 'peoVasProduct', 'dataGift', 'dataGiftMobile', 'advancedReporting'],
     },
-    packageId: { type: String, required: true }, // addon id / catalog package id / BB package code
+    packageId: {
+      type: String,
+      required: function requiredPackageId() {
+        return this.isStandardOffering !== true;
+      },
+    }, // addon id / catalog package id / BB package code
+    isStandardOffering: { type: Boolean, default: false },
+    tmfAttributes: { type: mongoose.Schema.Types.Mixed, default: undefined },
     giftVolume: Number,
     giftPricePerGB: Number,
     name: { type: String, required: true },
