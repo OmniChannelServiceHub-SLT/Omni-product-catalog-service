@@ -5,8 +5,13 @@ const cors = require("cors");
 
 const Product = require("./models/TMF637_product");
 const ProductOffering = require("./models/TMF620_productOffering");
+const ProductSpecification = require("./models/TMF620_productSpecification");
+const ProductOfferingPrice = require("./models/TMF620_productOfferingPrice");
 const ServiceModel = require("./models/TMF638_service");
+const ServiceInventory = require("./models/TMF638_serviceInventory");
 const jwtAuth = require("./middleware/jwtAuth.middleware");
+const { createTmf620ResourceRouter } = require("./APIs/tmf620Resources/routes");
+const { createServiceInventoryV4Router } = require("./APIs/serviceInventoryV4/routes");
 
 const {
   createListProductOrderBbRouter,
@@ -207,10 +212,13 @@ app.get("/health", (req, res) => {
 
 const INVENTORY_BASE_PATH = "/tmf-api/productInventory/v4";
 const CATALOG_BASE_PATH = "/tmf-api/productCatalogManagement/v4";
+const SERVICE_V4_BASE_PATH = "/tmf-api/serviceInventory/v4";
 const SERVICE_BASE_PATH = "/tmf-api/serviceInventory/v5";
 
 const catalogOptions = {
   ProductOffering,
+  ProductSpecification,
+  ProductOfferingPrice,
   jwtAuth,
   publicBaseUrl,
 };
@@ -234,6 +242,8 @@ app.use(CATALOG_BASE_PATH, createListOfferingVasRouter(catalogOptions));
 
 app.use(CATALOG_BASE_PATH, require("./APIs/listOfferingDataGift/routes/route").createListOfferingDataGiftRouter(catalogOptions));
 app.use(CATALOG_BASE_PATH, require("./APIs/listOfferingDataGiftGift/routes/route").createListOfferingDataGiftGiftRouter(catalogOptions));
+
+app.use(CATALOG_BASE_PATH, createTmf620ResourceRouter(catalogOptions));
 
 // This generic handler also serves listProductOffering requests.
 app.use(CATALOG_BASE_PATH, createListOfferingAdvRouter(catalogOptions));
@@ -295,6 +305,16 @@ app.use(SERVICE_BASE_PATH, createRetrieveServiceRouter(voiceOptions));
 
 // TMF638 v5 — Service update.
 app.use(SERVICE_BASE_PATH, createPatchServiceRouter(voiceOptions));
+
+// TMF638 v4 — standard Service inventory surface for the available CTK.
+app.use(
+  SERVICE_V4_BASE_PATH,
+  createServiceInventoryV4Router({
+    ServiceInventory,
+    jwtAuth,
+    publicBaseUrl,
+  }),
+);
 
 // 404 fallback.
 app.use((req, res) => {
