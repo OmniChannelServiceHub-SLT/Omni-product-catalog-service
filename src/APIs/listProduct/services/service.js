@@ -81,12 +81,7 @@ function createListProductService({
 
   function represent(record, selected) {
     const id = record?.id || (record?._id && String(record._id));
-    if (
-      typeof id !== "string" ||
-      !id ||
-      typeof record.productOfferingId !== "string" ||
-      !record.productOfferingId
-    ) {
+    if (typeof id !== "string" || !id) {
       throw new Error("Stored purchased product is incomplete.");
     }
 
@@ -100,13 +95,19 @@ function createListProductService({
       isBundle: false,
       isCustomerVisible: true,
       status: typeof record.status === "string" ? record.status : "active",
-      productOffering: {
-        id: record.productOfferingId,
-        href: `${catalogBase}/productOffering/${encodeURIComponent(record.productOfferingId)}`,
-        name: record.productOfferingName,
-        "@type": "ProductOfferingRef",
-        "@referredType": "ProductOffering",
-      },
+      ...(typeof record.productOfferingId === "string" && record.productOfferingId
+        ? {
+            productOffering: {
+              id: record.productOfferingId,
+              href: `${catalogBase}/productOffering/${encodeURIComponent(record.productOfferingId)}`,
+              ...(typeof record.productOfferingName === "string" && record.productOfferingName
+                ? { name: record.productOfferingName }
+                : {}),
+              "@type": "ProductOfferingRef",
+              "@referredType": "ProductOffering",
+            },
+          }
+        : {}),
       relatedParty: [
         {
           id: record.subscriberId,
@@ -122,7 +123,6 @@ function createListProductService({
     };
 
     if (!result.name) delete result.name;
-    if (!result.productOffering.name) delete result.productOffering.name;
     for (const key of ["description", "orderDate", "startDate", "terminationDate"]) {
       if (record[key] !== undefined) result[key] = record[key];
     }
