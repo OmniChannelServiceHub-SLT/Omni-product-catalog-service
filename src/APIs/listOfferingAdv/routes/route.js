@@ -35,7 +35,11 @@ function createListOfferingAdvRouter({
 
   router.get("/productOffering", jwtAuth, controller.listOfferingAdv);
 
+  router.post("/productOffering", jwtAuth, controller.createProductOffering);
+
   router.get("/productOffering/:id", jwtAuth, controller.retrieveOffering);
+  router.patch("/productOffering/:id", jwtAuth, controller.updateProductOffering);
+  router.delete("/productOffering/:id", jwtAuth, controller.deleteProductOffering);
 
   return router;
 }
