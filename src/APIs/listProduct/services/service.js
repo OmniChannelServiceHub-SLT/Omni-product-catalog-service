@@ -116,6 +116,9 @@ function createListProductService({
         },
       ],
       "@type": "Product",
+      productCharacteristic: Array.isArray(record.productCharacteristic)
+        ? [...record.productCharacteristic]
+        : [],
     };
 
     if (!result.name) delete result.name;
@@ -139,22 +142,30 @@ function createListProductService({
     const allowed = new Set([
       "productType",
       "subscriberId",
+      "subscriberID",
+      "id",
       "status",
       "fields",
+      "?fields",
       "offset",
       "limit",
     ]);
     if (Object.keys(query).some((key) => !allowed.has(key))) {
       throw fail(400, "Unsupported Product filter.");
     }
-    if (query.productType !== "peoVasSubscription") {
+    if (
+      query.productType !== undefined &&
+      query.productType !== "peoVasSubscription"
+    ) {
       throw fail(400, "productType must be peoVasSubscription.");
     }
+    const requestedSubscriber = query.subscriberId ?? query.subscriberID;
     if (
-      typeof query.subscriberId !== "string" ||
-      !query.subscriberId.trim() ||
-      query.subscriberId !== query.subscriberId.trim() ||
-      query.subscriberId.length > 128
+      requestedSubscriber !== undefined &&
+      (typeof requestedSubscriber !== "string" ||
+        !requestedSubscriber.trim() ||
+        requestedSubscriber !== requestedSubscriber.trim() ||
+        requestedSubscriber.length > 128)
     ) {
       throw fail(400, "subscriberId must be a trimmed, nonempty string.");
     }
@@ -172,17 +183,22 @@ function createListProductService({
     ) {
       throw new Error("Account-access policy must return subscriber ID strings.");
     }
-    if (!authorizedIds.includes(query.subscriberId)) {
+    if (requestedSubscriber !== undefined && !authorizedIds.includes(requestedSubscriber)) {
       throw fail(403, "Access to this subscriber is denied.");
     }
 
-    const filter = {
-      kind: "peoPurchasedProduct",
-      subscriberId: query.subscriberId,
-    };
+    const filter = { subscriberId: { $in: requestedSubscriber ? [requestedSubscriber] : authorizedIds } };
+    if (query.productType !== undefined) filter.kind = "peoPurchasedProduct";
+    if (query.id !== undefined) {
+      if (typeof query.id !== "string" || !query.id.trim()) {
+        throw fail(400, "id must be a nonempty string.");
+      }
+      if (/^[a-fA-F0-9]{24}$/.test(query.id)) filter._id = query.id;
+      else filter._id = { $exists: false };
+    }
     if (query.status !== undefined) filter.status = query.status;
 
-    const selected = fieldSelection(query.fields);
+    const selected = fieldSelection(query.fields ?? query["?fields"]);
     const offset = pageValue(query.offset, 0, Number.MAX_SAFE_INTEGER);
     const limit = pageValue(query.limit, 100, 1000);
     const total = await Product.countDocuments(filter);
