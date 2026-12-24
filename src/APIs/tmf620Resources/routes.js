@@ -150,6 +150,7 @@ function createResourceRoutes({
         }
         if (key === "id") {
           if (resourceName === "ProductSpecification" && value.startsWith("legacy-")) {
+            filter._id = { $exists: false };
             continue;
           }
           if (!/^[a-fA-F0-9]{24}$/.test(value)) {
@@ -170,7 +171,15 @@ function createResourceRoutes({
 
       const rows = await Model.find(filter).sort({ _id: 1 }).lean();
       const values = rows.map((row) => represent(row, selected));
-      const legacy = await listLegacySpecifications(query);
+      const legacy = (await listLegacySpecifications(query)).map((item) =>
+        selected
+          ? Object.fromEntries(
+              selected
+                .filter((key) => item[key] !== undefined)
+                .map((key) => [key, item[key]]),
+            )
+          : item,
+      );
       const all = [...values, ...legacy].sort((a, b) => a.id.localeCompare(b.id));
       const page = limit === 0 ? [] : all.slice(offset, offset + limit);
       res.set("X-Result-Count", String(page.length));
