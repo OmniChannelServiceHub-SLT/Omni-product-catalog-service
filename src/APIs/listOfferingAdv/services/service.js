@@ -153,10 +153,34 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
   function represent(record, chosen) {
     const id = record._id && String(record._id);
 
+    if (!id || typeof record.name !== "string" || !record.name) {
+      throw new Error("Stored offering is incomplete.");
+    }
+
+    if (record.isStandardOffering === true) {
+      const standard = {
+        ...record.tmfAttributes,
+        id,
+        href: apiBase + "/productOffering/" + encodeURIComponent(id),
+        name: record.name,
+        lifecycleStatus: record.lifecycleStatus || "In Study",
+        productSpecification: record.tmfAttributes?.productSpecification,
+        "@type": record.tmfAttributes?.["@type"] || "ProductOffering",
+      };
+
+      if (record.updatedAt) standard.lastUpdate = new Date(record.updatedAt).toISOString();
+      else standard.lastUpdate = new Date().toISOString();
+
+      return chosen
+        ? Object.fromEntries(
+            chosen
+              .filter((key) => standard[key] !== undefined)
+              .map((key) => [key, standard[key]]),
+          )
+        : standard;
+    }
+
     if (
-      !id ||
-      typeof record.name !== "string" ||
-      !record.name ||
       typeof record.packageId !== "string" ||
       !OFFERING_TYPES.includes(record.offeringType)
     ) {
@@ -167,11 +191,19 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
       id,
       href: apiBase + "/productOffering/" + encodeURIComponent(id),
       name: record.name,
+      lifecycleStatus: record.lifecycleStatus || "Active",
       "@type": "SLTProductOffering",
       "@baseType": "ProductOffering",
       "@schemaLocation": apiBase + "/schemas/SLTProductOffering.schema.json",
       offeringType: record.offeringType,
       packageId: record.packageId,
+      productSpecification: {
+        id: "legacy-" + id,
+        href: apiBase + "/productSpecification/legacy-" + encodeURIComponent(id),
+        name: record.name,
+        "@type": "ProductSpecificationRef",
+        "@referredType": "ProductSpecification",
+      },
     };
 
     if (typeof record.description === "string") {
@@ -352,6 +384,11 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
           throw fail(400, "lastUpdate must be a valid date-time.");
         }
         filter.updatedAt = updatedAt;
+      } else if (key === "lifecycleStatus" && value === "Active") {
+        filter.$or = [
+          { lifecycleStatus: "Active" },
+          { lifecycleStatus: { $exists: false }, isStandardOffering: { $ne: true } },
+        ];
       } else {
         filter[key] = value;
       }
@@ -398,7 +435,94 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
     return represent(record, chosen);
   }
 
-  return { listOfferingAdv, retrieveOffering };
+  function productOfferingAttributes(body) {
+    const allowed = new Set([
+      "description", "isBundle", "isSellable", "statusReason", "version",
+      "agreement", "attachment", "bundledProductOffering", "category", "channel",
+      "marketSegment", "place", "productOfferingPrice", "productOfferingTerm",
+      "productSpecification", "resourceCandidate", "serviceCandidate",
+      "serviceLevelAgreement", "validFor", "@baseType", "@schemaLocation", "@type",
+    ]);
+
+    return Object.fromEntries(
+      Object.entries(body).filter(([key]) => allowed.has(key)),
+    );
+  }
+
+  async function createProductOffering({ body = {} }) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw fail(400, "A ProductOffering object is required.");
+    }
+    if (typeof body.name !== "string" || !body.name.trim()) {
+      throw fail(400, "name must be a nonempty string.");
+    }
+    if (!body.productSpecification || typeof body.productSpecification !== "object") {
+      throw fail(400, "productSpecification is required.");
+    }
+
+    const record = await ProductOffering.create({
+      isStandardOffering: true,
+      name: body.name.trim(),
+      lifecycleStatus:
+        typeof body.lifecycleStatus === "string" && body.lifecycleStatus.trim()
+          ? body.lifecycleStatus.trim()
+          : "In Study",
+      tmfAttributes: productOfferingAttributes(body),
+    });
+
+    return represent(record.toObject(), null);
+  }
+
+  async function updateProductOffering({ id, body = {} }) {
+    if (typeof id !== "string" || !/^[a-fA-F0-9]{24}$/.test(id)) {
+      throw fail(404, "Product offering not found.");
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw fail(400, "A ProductOffering object is required.");
+    }
+
+    const record = await ProductOffering.findById(id);
+    if (!record || record.isStandardOffering !== true) {
+      throw fail(404, "Product offering not found.");
+    }
+    if (body.name !== undefined) {
+      if (typeof body.name !== "string" || !body.name.trim()) {
+        throw fail(400, "name must be a nonempty string.");
+      }
+      record.name = body.name.trim();
+    }
+    if (body.lifecycleStatus !== undefined) {
+      if (typeof body.lifecycleStatus !== "string" || !body.lifecycleStatus.trim()) {
+        throw fail(400, "lifecycleStatus must be a nonempty string.");
+      }
+      record.lifecycleStatus = body.lifecycleStatus.trim();
+    }
+    record.tmfAttributes = {
+      ...(record.tmfAttributes || {}),
+      ...productOfferingAttributes(body),
+    };
+    await record.save();
+    return represent(record.toObject(), null);
+  }
+
+  async function deleteProductOffering({ id }) {
+    if (typeof id !== "string" || !/^[a-fA-F0-9]{24}$/.test(id)) {
+      throw fail(404, "Product offering not found.");
+    }
+    const removed = await ProductOffering.findOneAndDelete({
+      _id: id,
+      isStandardOffering: true,
+    });
+    if (!removed) throw fail(404, "Product offering not found.");
+  }
+
+  return {
+    listOfferingAdv,
+    retrieveOffering,
+    createProductOffering,
+    updateProductOffering,
+    deleteProductOffering,
+  };
 }
 
 module.exports = {
