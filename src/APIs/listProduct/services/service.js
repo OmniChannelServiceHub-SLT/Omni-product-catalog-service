@@ -196,7 +196,19 @@ function createListProductService({
       if (/^[a-fA-F0-9]{24}$/.test(query.id)) filter._id = query.id;
       else filter._id = { $exists: false };
     }
-    if (query.status !== undefined) filter.status = query.status;
+    if (query.status !== undefined) {
+      if (typeof query.status !== "string" || !query.status.trim()) {
+        throw fail(400, "status must be a nonempty string.");
+      }
+      if (query.status === "active") {
+        filter.$or = [
+          { status: "active" },
+          { status: { $exists: false } },
+        ];
+      } else {
+        filter.status = query.status;
+      }
+    }
 
     const selected = fieldSelection(query.fields ?? query["?fields"]);
     const offset = pageValue(query.offset, 0, Number.MAX_SAFE_INTEGER);
