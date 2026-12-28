@@ -6,6 +6,7 @@ const cors = require("cors");
 const Product = require("./models/TMF637_product");
 const ProductOffering = require("./models/TMF620_productOffering");
 const ServiceModel = require("./models/TMF638_service");
+const ServiceV4Model = require("./models/TMF638_serviceV4");
 const ProductSpecification = require("./models/TMF620_productSpecification");
 const ProductOfferingPrice = require("./models/TMF620_productOfferingPrice");
 const jwtAuth = require("./middleware/jwtAuth.middleware");
@@ -317,7 +318,7 @@ app.use(SERVICE_BASE_PATH, createPatchServiceRouter(voiceOptions));
 // TMF638 v4 standards surface for service inventory clients. The voice
 // provisioning integration remains mounted separately at the v5 base path.
 app.use("/tmf-api/serviceInventory/v4", createTmfServiceV4Router({
-  ServiceModel,
+  ServiceModel: ServiceV4Model,
   jwtAuth,
   publicBaseUrl,
 }));
