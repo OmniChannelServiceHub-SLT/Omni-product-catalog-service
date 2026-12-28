@@ -23,6 +23,13 @@ const productOfferingSchema = new mongoose.Schema(
     name: { type: String, required: true },
     lifecycleStatus: String,
     description: { type: String },
+    isBundle: { type: Boolean },
+    isSellable: { type: Boolean },
+    statusReason: { type: String },
+    productSpecification: { type: mongoose.Schema.Types.Mixed },
+    productOfferingPrice: { type: [mongoose.Schema.Types.Mixed] },
+    productOfferingTerm: { type: [mongoose.Schema.Types.Mixed] },
+    productSpecificationCharacteristicUse: { type: [mongoose.Schema.Types.Mixed] },
     category: { type: String }, // vasAddon grouping, e.g. "Home Schooling & WFH"
 
     // pricing - used by vasAddon, dataGift, dataGiftMobile, advancedReporting
