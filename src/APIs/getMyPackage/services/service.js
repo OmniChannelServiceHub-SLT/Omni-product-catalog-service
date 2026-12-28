@@ -117,6 +117,7 @@ function createGetMyPackageService({
     const subscriberID = query.subscriberID;
     for (const key of ["id", "status"]) {
       const value = query[key];
+      if (value === "") return { products: [], total: 0 };
       if (value !== undefined &&
           (typeof value !== "string" || !value.trim() || value.length > 128)) {
         throw fail(400, `${key} must be a nonempty string.`);
@@ -199,6 +200,29 @@ function createGetMyPackageService({
       ) {
         product.name = record.packageName;
       }
+
+      product.status = typeof record.status === "string" && record.status
+        ? record.status
+        : "active";
+      product.productOffering = {
+        id: record.productOfferingId || id,
+        ...(typeof record.productOfferingName === "string" && { name: record.productOfferingName }),
+        ...(typeof record.packageName === "string" && { name: record.packageName }),
+        "@type": "ProductOfferingRef",
+        "@referredType": "ProductOffering",
+      };
+      product.relatedParty = [{
+        id: record.subscriberId,
+        role: "subscriber",
+        "@type": "RelatedParty",
+        "@referredType": "Individual",
+      }];
+      product.billingAccount = {
+        id: record.subscriberId,
+        "@type": "BillingAccountRef",
+        "@referredType": "BillingAccount",
+      };
+      product.productPrice = Array.isArray(record.productPrice) ? record.productPrice : [];
 
       const characteristics = Array.isArray(record.productCharacteristic)
         ? [...record.productCharacteristic]
