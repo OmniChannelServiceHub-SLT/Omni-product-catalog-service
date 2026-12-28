@@ -27,6 +27,7 @@ function createTmfServiceV4Router({ ServiceModel, jwtAuth, publicBaseUrl }) {
     delete result.__v;
     delete result.binding;
     delete result.forwardingRequest;
+    delete result.ownerSubject;
     if (fields) {
       return Object.fromEntries([...new Set(["id", "href", ...fields])]
         .filter((key) => result[key] !== undefined)
@@ -59,11 +60,7 @@ function createTmfServiceV4Router({ ServiceModel, jwtAuth, publicBaseUrl }) {
         id: randomUUID(),
         state: req.body.state || "active",
         serviceDate: typeof req.body.serviceDate === "string" ? req.body.serviceDate : new Date().toISOString(),
-        binding: {
-          environment: "mock",
-          telephoneNo: "0000000000",
-          ownerSubject: req.user.sub,
-        },
+        ownerSubject: req.user.sub,
       });
       const result = represent(doc.toObject());
       res.set("Location", result.href);
@@ -79,7 +76,7 @@ function createTmfServiceV4Router({ ServiceModel, jwtAuth, publicBaseUrl }) {
       const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
       const limit = req.query.limit === undefined ? 100 : Number(req.query.limit);
       if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 0 || limit > 1000) throw fail(400, "offset and limit must be nonnegative integers.");
-      const filter = { "binding.ownerSubject": req.user.sub };
+      const filter = { ownerSubject: req.user.sub };
       for (const key of ["state", "serviceDate", "id", "category", "name"]) {
         if (req.query[key] === undefined) continue;
         if (req.query[key] === "") {
@@ -100,7 +97,7 @@ function createTmfServiceV4Router({ ServiceModel, jwtAuth, publicBaseUrl }) {
     try {
       const fields = fieldsFrom(req.query);
       if (Object.keys(req.query).some((key) => key !== "fields")) throw fail(400, "Only fields is supported for ID retrieval.");
-      const doc = await ServiceModel.findOne({ id: req.params.id, "binding.ownerSubject": req.user.sub }).lean();
+      const doc = await ServiceModel.findOne({ id: req.params.id, ownerSubject: req.user.sub }).lean();
       if (!doc) throw fail(404, "Service not found.");
       return res.status(200).json(represent(doc, fields));
     } catch (error) { return sendError(error, res); }
