@@ -172,13 +172,13 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
       "@schemaLocation": apiBase + "/schemas/SLTProductOffering.schema.json",
       offeringType: record.offeringType,
       packageId: record.packageId,
+      lifecycleStatus: typeof record.lifecycleStatus === "string" && record.lifecycleStatus
+        ? record.lifecycleStatus
+        : "Active",
     };
 
     if (typeof record.description === "string") {
       result.description = record.description;
-    }
-    if (typeof record.lifecycleStatus === "string") {
-      result.lifecycleStatus = record.lifecycleStatus;
     }
 
     for (const key of ["packageType", "packageGroup", "accessType"]) {
@@ -189,14 +189,18 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
       result.channelCount = record.channelCount;
     }
 
-    if (record.updatedAt) {
-      const updated = new Date(record.updatedAt);
+    {
+      const updated = new Date(record.updatedAt || record.createdAt || Date.now());
 
       if (!Number.isFinite(updated.getTime())) {
         throw new Error("Stored offering has an invalid update time.");
       }
 
       result.lastUpdate = updated.toISOString();
+    }
+
+    for (const key of ["isBundle", "isSellable", "statusReason", "productSpecification", "productOfferingPrice", "productOfferingTerm"]) {
+      if (record[key] !== undefined) result[key] = record[key];
     }
 
     // No CategoryRef is invented from a category label.
@@ -333,6 +337,7 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
       if (value === undefined) continue;
 
       if (typeof value !== "string" || !value.trim() || value.length > 256) {
+        if (value === "") return { offerings: [], total: 0 };
         throw fail(400, key + " must be a nonempty string.");
       }
 
