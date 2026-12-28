@@ -111,6 +111,7 @@ function createTmfCatalogResourceRouter({ model, resource, jwtAuth, publicBaseUr
     try {
       const fields = readFields(req.query);
       if (Object.keys(req.query).some((key) => key !== "fields")) throw fail(400, "Only fields is supported for ID retrieval.");
+      if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) throw fail(404, `${resource} not found.`);
       const doc = await model.findById(req.params.id).lean();
       if (!doc) throw fail(404, `${resource} not found.`);
       return res.status(200).json(represent(doc, fields));
@@ -120,6 +121,7 @@ function createTmfCatalogResourceRouter({ model, resource, jwtAuth, publicBaseUr
   router.patch(`${path}/:id`, jwtAuth, async (req, res) => {
     try {
       if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) throw fail(400, "A patch object is required.");
+      if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) throw fail(404, `${resource} not found.`);
       const patch = { ...req.body };
       for (const key of ["_id", "id", "href", "lastUpdate", "createdAt", "updatedAt", "__v"]) delete patch[key];
       const doc = await model.findByIdAndUpdate(req.params.id, { $set: patch }, { new: true, runValidators: true });
@@ -130,6 +132,7 @@ function createTmfCatalogResourceRouter({ model, resource, jwtAuth, publicBaseUr
 
   router.delete(`${path}/:id`, jwtAuth, async (req, res) => {
     try {
+      if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) throw fail(404, `${resource} not found.`);
       const result = await model.findByIdAndDelete(req.params.id);
       if (!result) throw fail(404, `${resource} not found.`);
       return res.status(204).end();
