@@ -175,6 +175,7 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
       lifecycleStatus: typeof record.lifecycleStatus === "string" && record.lifecycleStatus
         ? record.lifecycleStatus
         : "Active",
+      isBundle: record.isBundle === true,
     };
 
     if (typeof record.description === "string") {
@@ -201,6 +202,16 @@ function createListOfferingAdvService({ ProductOffering, publicBaseUrl }) {
 
     for (const key of ["isBundle", "isSellable", "statusReason", "productSpecification", "productOfferingPrice", "productOfferingTerm"]) {
       if (record[key] !== undefined) result[key] = record[key];
+    }
+
+    if (result.isBundle !== true && result.productSpecification === undefined) {
+      result.productSpecification = {
+        id: record.packageId,
+        href: apiBase + "/productSpecification/" + encodeURIComponent(record.packageId),
+        name: record.name,
+        "@type": "ProductSpecificationRef",
+        "@referredType": "ProductSpecification",
+      };
     }
 
     // No CategoryRef is invented from a category label.
