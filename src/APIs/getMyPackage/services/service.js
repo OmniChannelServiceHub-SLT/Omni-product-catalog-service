@@ -157,7 +157,13 @@ function createGetMyPackageService({
       subscriberId:
         subscriberID === undefined ? { $in: [...new Set(ids)] } : subscriberID,
     };
-    if (query.status !== undefined) filter.status = query.status;
+    if (query.status !== undefined) {
+      // Legacy usage snapshots predate the TMF status field. Their public
+      // representation is active, so include those records in that filter.
+      filter.status = query.status === "active"
+        ? { $in: ["active", null] }
+        : query.status;
+    }
     if (query.id !== undefined) {
       filter.$or = [{ id: query.id }];
       if (/^[a-fA-F0-9]{24}$/.test(query.id)) {
