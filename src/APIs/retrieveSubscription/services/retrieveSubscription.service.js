@@ -61,6 +61,26 @@ function createRetrieveSubscriptionService({ Product, authorizeProduct, publicBa
     const product = { ...stored, id: tmfId, href: resourceBase + encodeURIComponent(tmfId) };
     if (product.name === undefined && typeof stored.packageName === 'string') product.name = stored.packageName;
     if (product['@type'] === undefined) product['@type'] = 'Product';
+    product.status = typeof stored.status === 'string' && stored.status ? stored.status : 'active';
+    product.productOffering ||= {
+      id: stored.productOfferingId || tmfId,
+      ...(typeof stored.productOfferingName === 'string' && { name: stored.productOfferingName }),
+      ...(typeof stored.packageName === 'string' && { name: stored.packageName }),
+      '@type': 'ProductOfferingRef',
+      '@referredType': 'ProductOffering'
+    };
+    product.relatedParty ||= [{
+      id: stored.subscriberId,
+      role: 'subscriber',
+      '@type': 'RelatedParty',
+      '@referredType': 'Individual'
+    }];
+    product.billingAccount ||= {
+      id: stored.subscriberId,
+      '@type': 'BillingAccountRef',
+      '@referredType': 'BillingAccount'
+    };
+    product.productPrice ||= [];
     // Explicit snapshot characteristics preserve this model's data without
     // adding nonstandard properties to the Product response or guessing status.
     const characteristics = Array.isArray(stored.productCharacteristic)
